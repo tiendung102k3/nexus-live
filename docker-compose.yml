@@ -1,0 +1,14 @@
+services:
+  nexus-live:
+    build: .
+    container_name: nexus-live
+    restart: unless-stopped
+    ports:
+      - "8788:8788"
+    volumes:
+      - ./data:/app/data
+      - ./media:/app/media
+      - ./logs:/app/logs
+    environment:
+      - NEXUS_HOST=0.0.0.0
+      - NEXUS_PORT=8788

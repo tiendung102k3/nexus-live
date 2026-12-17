@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1316">
+  <title>Nexus Live — Studio Livestream Đa Nền Tảng</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="icon-btn mobile-only" aria-label="Mở menu">☰</button>
+      <button class="brand" data-view="dashboard">
+        <span class="mark">N</span>
+        <span><strong>NEXUS</strong> <small>LIVE</small></span>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <span id="osBadge" class="badge" style="display:none">OS</span>
+      <span id="liveTopBadge" class="badge">0 Live</span>
+      <span id="connBadge" class="badge">● SSE</span>
+      <button id="langToggle" class="icon-btn" title="Đổi ngôn ngữ VI/EN" style="font-size:11px;font-weight:700;padding:0 8px">VI</button>
+      <button id="themeToggle" class="icon-btn" title="Đổi giao diện Sáng/Tối">☼</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar">
+      <nav class="nav-list">
+        <button data-view="dashboard" class="nav active"><span>🏠</span><span data-i18n="nav_home">Home</span></button>
+        <button data-view="golive" class="nav"><span>📡</span><span data-i18n="nav_golive">Phát Live</span></button>
+        <button data-view="streams" class="nav"><span>📺</span><span data-i18n="nav_streams">Luồng Live</span><em id="liveCountPill" class="pill">0</em></button>
+        <button data-view="channels" class="nav"><span>🔑</span><span data-i18n="nav_channels">Kênh RTMP</span></button>
+        <button data-view="media" class="nav"><span>🎬</span><span data-i18n="nav_media">Kho Video</span></button>
+        <button data-view="history" class="nav"><span>📜</span><span data-i18n="nav_history">Lịch sử &amp; Log</span></button>
+        <button data-view="settings" class="nav"><span>⚙️</span><span data-i18n="nav_settings">Cài đặt</span></button>
+        <button data-view="diagnostics" class="nav"><span>🩺</span><span data-i18n="nav_diag">Chẩn đoán</span></button>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <!-- 1. DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero card">
+          <div>
+            <p class="eyebrow" id="heroEyebrow">CROSS-PLATFORM · WINDOWS · MACOS · LINUX · ANDROID</p>
+            <h1 data-i18n="hero_title">Phòng phát Livestream đa nền tảng</h1>
+            <p class="muted" data-i18n="hero_desc">Phát video từ file, playlist, camera/màn hình hoặc YouTube/Facebook lên Facebook Live, YouTube, TikTok, Twitch &amp; RTMP tùy chỉnh với giám sát FFmpeg theo thời gian thực.</p>
+          </div>
+          <div class="actions">
+            <button class="btn primary" data-view="golive" data-i18n="btn_go_live_now">📡 Phát Live ngay</button>
+            <button class="btn secondary" data-view="channels" data-i18n="btn_add_channel">🔑 Thêm Kênh RTMP</button>
+            <button class="btn secondary" id="dashStopAllBtn" data-i18n="btn_stop_all">🛑 Dừng tất cả</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><strong id="statLive">0</strong><span>Luồng đang Live</span></div>
+          <div class="stat-card"><strong id="statStreams">0</strong><span>Cấu hình đã lưu</span></div>
+          <div class="stat-card"><strong id="statRam">—</strong><span>RAM khả dụng</span></div>
+          <div class="stat-card"><strong id="statDisk">—</strong><span>Dung lượng trống</span></div>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <h2>Luồng đang hoạt động</h2>
+              <button id="refreshDashBtn" class="icon-btn" title="Làm mới">↻</button>
+            </div>
+            <div id="dashActiveList" class="list"></div>
+          </article>
+          <article class="card">
+            <div class="card-head">
+              <h2>Trạng thái Engine &amp; Kết nối</h2>
+              <button class="btn sm" data-view="diagnostics">Chi tiết</button>
+            </div>
+            <div id="dashHealthList" class="list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. GO LIVE COCKPIT -->
+      <section id="view-golive" class="view">
+        <div class="section-head">
+          <h2>📡 Thiết lập &amp; Phát Livestream</h2>
+          <div class="actions">
+            <button type="button" id="glSaveProfileBtn" class="btn">💾 Lưu thành cấu hình</button>
+            <button type="button" id="glStartBtn" class="btn primary">🚀 Bắt đầu Livestream</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <article class="card form-stack">
+            <h3>1. Nguồn Video</h3>
+            <div class="tabs" id="glSourceTabs">
+              <button type="button" class="tab active" data-srctab="file" data-i18n="tab_file">File trên máy</button>
+              <button type="button" class="tab" data-srctab="upload" data-i18n="tab_upload">Upload Video</button>
+              <button type="button" class="tab" data-srctab="url" data-i18n="tab_url">Link URL</button>
+              <button type="button" class="tab" data-srctab="playlist" data-i18n="tab_playlist">Playlist</button>
+              <button type="button" class="tab" data-srctab="device" data-i18n="tab_device">Camera / Màn hình</button>
+            </div>
+
+            <div id="srctab-file" class="tab-panel active">
+              <label class="field">
+                <span>Đường dẫn file video trên thiết bị</span>
+                <div class="input-row">
+                  <input id="glFilePath" placeholder="/storage/emulated/0/Movies/video.mp4">
+                  <button type="button" id="glBrowseBtn" class="btn sm">📂 Chọn</button>
+                  <button type="button" id="glProbeFileBtn" class="btn sm">🔍 Kiểm tra</button>
+                </div>
+              </label>
+            </div>
+
+            <div id="srctab-upload" class="tab-panel">
+              <label class="field">
+                <span>Tải video từ điện thoại lên Kho Media</span>
+                <input id="glUploadInput" type="file" accept="video/*,audio/*,.mkv,.flv,.ts,.webm">
+              </label>
+              <div id="glUploadProgress" style="display:none">
+                <div style="display:flex;justify-content:space-between;font-size:12px;">
+                  <span id="glUploadStatus">Đang upload...</span>
+                  <span id="glUploadPct">0%</span>
+                </div>
+                <div class="progress-bar"><div id="glUploadBar" style="width:0%"></div></div>
+              </div>
+              <button type="button" id="glUploadBtn" class="btn sm">⬆️ Upload ngay</button>
+            </div>
+
+            <div id="srctab-url" class="tab-panel">
+              <label class="field">
+                <span>Link YouTube / Facebook / TikTok / M3U8</span>
+                <div class="input-row">
+                  <input id="glUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=...">
+                  <button type="button" id="glProbeUrlBtn" class="btn sm">🔍 Phân tích</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Chế độ truyền URL</span>
+                <select id="glUrlMode">
+                  <option value="pipe">Pipe trực tiếp (yt-dlp → ffmpeg, ổn định cao)</option>
+                  <option value="direct">Direct Stream URL (nhẹ CPU, hỗ trợ reconnect)</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="srctab-playlist" class="tab-panel">
+              <label class="field">
+                <span>Danh sách đường dẫn video (mỗi dòng 1 file)</span>
+                <textarea id="glPlaylistText" rows="4" placeholder="/storage/emulated/0/Movies/part1.mp4&#10;/storage/emulated/0/Movies/part2.mp4"></textarea>
+              </label>
+              <button type="button" id="glAddPlaylistFileBtn" class="btn sm">+ Chọn thêm file từ máy</button>
+            </div>
+
+            <div id="srctab-device" class="tab-panel">
+              <div class="form-grid">
+                <label class="field">
+                  <span>Capture Driver</span>
+                  <select id="glDeviceFormat">
+                    <option value="">Tự động theo OS</option>
+                    <option value="dshow">Windows (dshow)</option>
+                    <option value="avfoundation">macOS (avfoundation)</option>
+                    <option value="v4l2">Linux Camera (v4l2)</option>
+                    <option value="x11grab">Linux Screen (x11grab)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Thiết bị / Màn hình</span>
+                  <div class="input-row">
+                    <input id="glDeviceInput" placeholder='vd: 0:0 | /dev/video0 | video="Webcam"'>
+                    <button type="button" id="glScanDevicesBtn" class="btn sm">🔍 Quét</button>
+                  </div>
+                </label>
+              </div>
+              <div id="glDevicesHint" class="hint">Hỗ trợ Camera / Quay màn hình trực tiếp trên Windows, macOS &amp; Linux.</div>
+              <div id="glDevicesQuick" class="actions"></div>
+            </div>
+
+            <div id="glProbeSummary" class="notice" style="display:none"></div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Tên cấu hình luồng</span>
+                <input id="glNameInput" placeholder="vd: Live Bán Hàng Tối">
+              </label>
+              <label class="field">
+                <span>Tiêu đề metadata (-metadata title)</span>
+                <input id="glTitleInput" placeholder="Tự động theo video hoặc nhập...">
+              </label>
+            </div>
+          </article>
+
+          <article class="card form-stack">
+            <h3>2. Đích RTMP &amp; Tùy chọn Phát</h3>
+            <label class="field">
+              <span>Chọn nhanh từ Kênh RTMP đã lưu (tùy chọn)</span>
+              <select id="glChannelSelect">
+                <option value="">— Nhập thủ công bên dưới —</option>
+              </select>
+            </label>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Nền tảng RTMP</span>
+                <select id="glPlatformSelect">
+                  <option value="fb">Facebook Live (RTMPS)</option>
+                  <option value="yt">YouTube Live</option>
+                  <option value="tiktok">TikTok Live</option>
+                  <option value="twitch">Twitch</option>
+                  <option value="other">RTMP Tùy chỉnh</option>
+                </select>
+              </label>
+              <label class="field" id="glCustomRtmpWrap" style="display:none">
+                <span>URL RTMP Tùy chỉnh</span>
+                <input id="glCustomRtmpInput" placeholder="rtmp://...">
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Stream Key</span>
+              <div class="input-row">
+                <input id="glStreamKeyInput" type="password" placeholder="Nhập Stream Key...">
+                <button type="button" id="glToggleKeyBtn" class="icon-btn" title="Hiện/Ẩn Key">👁</button>
+              </div>
+            </label>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Chế độ lặp lại (Loop)</span>
+                <select id="glRepeatMode">
+                  <option value="once">Phát 1 lần</option>
+                  <option value="infinite">Lặp vô hạn (24/7)</option>
+                  <option value="count">Lặp theo số lần</option>
+                </select>
+              </label>
+              <label class="field" id="glRepeatCountWrap" style="display:none">
+                <span>Số lần lặp</span>
+                <input id="glRepeatCount" type="number" min="2" max="9999" value="3">
+              </label>
+              <label class="field">
+                <span>Chế độ Mã hóa (Encode)</span>
+                <select id="glEncodeMode">
+                  <option value="copy">Copy gốc (-c:v copy, 0% CPU)</option>
+                  <option value="transcode">Transcode H.264 (tùy chỉnh Bitrate/Khung hình)</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="glTranscodeOpts" class="form-grid" style="display:none">
+              <label class="field">
+                <span>Video Encoder (CPU / GPU)</span>
+                <select id="glVideoCodec">
+                  <option value="auto">Tự động chọn GPU tốt nhất</option>
+                  <option value="libx264">libx264 (CPU - Tương thích mọi máy)</option>
+                  <option value="h264_nvenc">h264_nvenc (NVIDIA GPU)</option>
+                  <option value="h264_qsv">h264_qsv (Intel QuickSync)</option>
+                  <option value="h264_amf">h264_amf (AMD GPU)</option>
+                  <option value="h264_videotoolbox">h264_videotoolbox (macOS Apple/Intel)</option>
+                  <option value="h264_vaapi">h264_vaapi (Linux VAAPI)</option>
+                  <option value="h264_mediacodec">h264_mediacodec (Android GPU)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Độ phân giải</span>
+                <select id="glResolution">
+                  <option value="original">Giữ nguyên gốc</option>
+                  <option value="1080p">1080p (1920x1080)</option>
+                  <option value="720p">720p (1280x720)</option>
+                  <option value="480p">480p (854x480)</option>
+                  <option value="9:16-1080">Dọc TikTok 9:16 (1080x1920)</option>
+                  <option value="9:16-720">Dọc TikTok 9:16 (720x1280)</option>
+                  <option value="1:1-1080">Vuông 1:1 (1080x1080)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Video Bitrate</span>
+                <input id="glBitrate" value="2500k" placeholder="2500k">
+              </label>
+              <label class="field">
+                <span>FPS</span>
+                <input id="glFps" type="number" min="15" max="60" value="30">
+              </label>
+              <label class="field">
+                <span>Preset x264</span>
+                <select id="glPreset">
+                  <option value="ultrafast">ultrafast (nhẹ nhất)</option>
+                  <option value="superfast">superfast</option>
+                  <option value="veryfast" selected>veryfast (cân bằng)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Chữ Overlay góc trái (tùy chọn)</span>
+                <input id="glOverlayText" placeholder="vd: LIVE 24/7">
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Hẹn giờ bắt đầu (tùy chọn)</span>
+                <input id="glScheduledAt" type="datetime-local">
+              </label>
+              <label class="field">
+                <span>Giới hạn thời lượng (giây, 0 = không giới hạn)</span>
+                <input id="glMaxDuration" type="number" min="0" value="0">
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="glAutoReconnect" type="checkbox" checked>
+              <span>Tự động kết nối lại khi mạng RTMP bị rớt</span>
+            </label>
+          </article>
+        </div>
+
+        <article class="card" id="glLiveMonitorCard" style="display:none">
+          <div class="card-head">
+            <h2>📊 Giám sát Luồng vừa phát</h2>
+            <button type="button" id="glMonitorStopBtn" class="btn danger sm">🛑 Dừng luồng</button>
+          </div>
+          <div id="glLiveMonitorBody"></div>
+        </article>
+      </section>
+
+      <!-- 3. STREAMS (MULTI-STREAM & SAVED PROFILES) -->
+      <section id="view-streams" class="view">
+        <div class="section-head">
+          <h2>📺 Quản lý Luồng &amp; Multi-Stream</h2>
+          <div class="actions">
+            <button class="btn primary" data-view="golive">+ Tạo luồng mới</button>
+            <button class="btn danger" id="streamsStopAllBtn">🛑 Dừng tất cả</button>
+          </div>
+        </div>
+        <div id="streamsList" class="list"></div>
+      </section>
+
+      <!-- 4. CHANNELS (SAVED RTMP) -->
+      <section id="view-channels" class="view">
+        <div class="section-head">
+          <h2>🔑 Kênh RTMP đã lưu</h2>
+        </div>
+        <div class="grid-2">
+          <article class="card form-stack">
+            <h3>Thêm / Cập nhật Kênh RTMP</h3>
+            <input type="hidden" id="chEditId">
+            <label class="field"><span>Tên kênh</span><input id="chName" placeholder="vd: Fanpage Chính / YouTube Gaming"></label>
+            <label class="field">
+              <span>Nền tảng</span>
+              <select id="chPlatform">
+                <option value="fb">Facebook Live</option>
+                <option value="yt">YouTube Live</option>
+                <option value="tiktok">TikTok Live</option>
+                <option value="twitch">Twitch</option>
+                <option value="other">RTMP Tùy chỉnh</option>
+              </select>
+            </label>
+            <label class="field"><span>URL RTMP (để trống nếu dùng mặc định nền tảng)</span><input id="chRtmpUrl" placeholder="rtmps://..."></label>
+            <label class="field"><span>Stream Key</span><input id="chStreamKey" type="password" placeholder="Nhập Stream Key..."></label>
+            <div class="actions">
+              <button type="button" id="chSaveBtn" class="btn primary">💾 Lưu Kênh</button>
+              <button type="button" id="chResetBtn" class="btn">Hủy sửa</button>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head">
+              <h3>Danh sách Kênh</h3>
+            </div>
+            <div id="channelsList" class="list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. MEDIA LIBRARY -->
+      <section id="view-media" class="view">
+        <div class="section-head">
+          <h2>🎬 Kho Video &amp; Bộ nhớ</h2>
+          <div class="actions">
+            <button type="button" id="mediaBrowseSdcardBtn" class="btn">📂 Duyệt bộ nhớ máy</button>
+            <button type="button" id="mediaRefreshBtn" class="btn">↻ Làm mới</button>
+          </div>
+        </div>
+        <article class="card form-stack">
+          <label class="field">
+            <span>Upload nhanh video vào Kho Media</span>
+            <div class="input-row">
+              <input id="mediaUploadInput" type="file" accept="video/*,audio/*,.mkv,.flv,.ts,.webm">
+              <button type="button" id="mediaUploadBtn" class="btn primary sm">⬆️ Upload</button>
+            </div>
+          </label>
+          <div id="mediaList" class="list"></div>
+        </article>
+      </section>
+
+      <!-- 6. HISTORY & LOGS -->
+      <section id="view-history" class="view">
+        <div class="section-head">
+          <h2>📜 Lịch sử Phiên Live &amp; Nhật ký FFmpeg</h2>
+          <button type="button" id="historyRefreshBtn" class="btn sm">↻ Làm mới</button>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Các phiên đã chạy</h3>
+            <div id="runsList" class="list"></div>
+          </article>
+          <article class="card">
+            <div class="card-head">
+              <h3>Nhật ký trực tiếp</h3>
+              <button type="button" id="clearLiveLogBtn" class="btn sm">Xóa khung</button>
+            </div>
+            <pre id="liveLogBox" class="log-box">Đang chờ log...</pre>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="section-head">
+          <h2>⚙️ Cài đặt Mặc định &amp; Bảo mật</h2>
+          <button type="button" id="cfgSaveBtn" class="btn primary">💾 Lưu Cài đặt</button>
+        </div>
+        <div class="grid-2">
+          <article class="card form-stack">
+            <h3>Thông số Streaming Mặc định</h3>
+            <div class="form-grid">
+              <label class="field">
+                <span>Số luồng chạy song song tối đa</span>
+                <input id="cfgMaxConc" type="number" min="1" max="10" value="3">
+              </label>
+              <label class="field">
+                <span>Chế độ Encode mặc định</span>
+                <select id="cfgEncodeMode">
+                  <option value="copy">Copy gốc</option>
+                  <option value="transcode">Transcode H.264</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Bitrate mặc định</span>
+                <input id="cfgBitrate" value="2500k">
+              </label>
+              <label class="field">
+                <span>Độ trễ Reconnect (giây)</span>
+                <input id="cfgReconnectDelay" type="number" min="2" max="60" value="5">
+              </label>
+            </div>
+            <label class="check-row">
+              <input id="cfgAutoReconnect" type="checkbox" checked>
+              <span>Mặc định bật Tự động kết nối lại</span>
+            </label>
+          </article>
+          <article class="card form-stack">
+            <h3>Khóa truy cập (PIN tùy chọn)</h3>
+            <p class="muted">Mặc định tắt để dùng nhanh trên máy cá nhân. Bật PIN nếu bạn mở truy cập mạng LAN (--lan).</p>
+            <label class="field">
+              <span>Đặt mã PIN mới (từ 4 ký tự, để trống nếu không đổi)</span>
+              <input id="cfgNewPin" type="password" placeholder="Nhập PIN mới...">
+            </label>
+            <div class="actions">
+              <button type="button" id="cfgSetPinBtn" class="btn">🔒 Bật / Đổi PIN</button>
+              <button type="button" id="cfgDisablePinBtn" class="btn danger">🔓 Tắt khóa PIN</button>
+            </div>
+            <div id="cfgPinStatus" class="notice">Trạng thái PIN: Đang kiểm tra...</div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 8. DIAGNOSTICS -->
+      <section id="view-diagnostics" class="view">
+        <div class="section-head">
+          <h2>🩺 Chẩn đoán Hệ thống (Doctor)</h2>
+          <button type="button" id="diagRefreshBtn" class="btn sm">↻ Chạy kiểm tra</button>
+        </div>
+        <article class="card">
+          <pre id="diagBox" class="log-box">Đang kiểm tra...</pre>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-bottom-nav">
+    <button class="mnav active" data-view="dashboard"><span>🏠</span><small>Home</small></button>
+    <button class="mnav" data-view="golive"><span>📡</span><small>Live</small></button>
+    <button class="mnav" data-view="streams"><span>📺</span><small>Luồng</small></button>
+    <button class="mnav" data-view="channels"><span>🔑</span><small>Kênh</small></button>
+    <button class="mnav" data-view="media"><span>🎬</span><small>Video</small></button>
+    <button class="mnav" data-view="history"><span>📜</span><small>Log</small></button>
+  </nav>
+
+  <!-- FILE BROWSER MODAL -->
+  <div id="browseModal" class="modal-backdrop">
+    <div class="modal-card form-stack">
+      <div class="card-head">
+        <h3>📂 Chọn File Video</h3>
+        <button type="button" id="browseCloseBtn" class="icon-btn">✕</button>
+      </div>
+      <div id="browseRoots" class="actions"></div>
+      <div class="notice" id="browseCurrentDir">/</div>
+      <div id="browseList" class="list" style="max-height:50vh;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- PIN LOGIN MODAL -->
+  <div id="pinModal" class="modal-backdrop">
+    <div class="modal-card form-stack" style="max-width:380px">
+      <h3>🔒 Nhập Mã PIN Nexus Live</h3>
+      <input id="pinLoginInput" type="password" placeholder="Nhập mã PIN...">
+      <button type="button" id="pinLoginBtn" class="btn primary wide">Mở khóa</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
